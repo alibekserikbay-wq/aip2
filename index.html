@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="kk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OMDb Movie App</title>
+    <style>
+      :root {
+        --main-red: #ff4d4d;
+        --bg-black: #0f0f0f;
+        --card-bg: #1e1e1e;
+      }
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: var(--bg-black);
+        color: white;
+        margin: 0;
+      }
+
+      nav {
+        background: #000;
+        padding: 15px;
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+        position: sticky;
+        top: 0;
+        z-index: 1000;
+        border-bottom: 2px solid var(--main-red);
+      }
+      nav button {
+        background: #333;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        cursor: pointer;
+        border-radius: 25px;
+        transition: 0.3s;
+        font-weight: bold;
+      }
+      nav button.active-btn {
+        background: var(--main-red);
+        box-shadow: 0 0 10px var(--main-red);
+      }
+
+      .container {
+        padding: 20px;
+        max-width: 1200px;
+        margin: auto;
+      }
+      .page {
+        display: none;
+      }
+      .active {
+        display: block;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 25px;
+      }
+      .card {
+        background: var(--card-bg);
+        border-radius: 12px;
+        overflow: hidden;
+        transition: 0.3s;
+        border: 1px solid #333;
+        position: relative;
+      }
+      .card:hover {
+        transform: translateY(-10px);
+        border-color: var(--main-red);
+      }
+      .card img {
+        width: 100%;
+        height: 320px;
+        object-fit: cover;
+      }
+      .card-body {
+        padding: 15px;
+        text-align: center;
+      }
+      .card-body h3 {
+        font-size: 1rem;
+        margin: 10px 0;
+        height: 40px;
+        overflow: hidden;
+      }
+
+      .like-btn {
+        background: var(--main-red);
+        color: white;
+        border: none;
+        padding: 10px;
+        width: 100%;
+        cursor: pointer;
+        border-radius: 5px;
+        font-weight: bold;
+      }
+
+      .search-container {
+        text-align: center;
+        margin-bottom: 30px;
+      }
+      #search-input {
+        width: 60%;
+        padding: 15px;
+        border-radius: 30px;
+        border: none;
+        font-size: 1.1rem;
+        outline: none;
+      }
+      .match-label {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: #28a745;
+        color: white;
+        padding: 5px 10px;
+        border-radius: 5px;
+        font-size: 0.8rem;
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <button id="b1" class="active-btn" onclick="openPage('page1', 'b1')">
+        16 Фильм
+      </button>
+      <button id="b2" onclick="openPage('page2', 'b2')">Іздеу (Search)</button>
+      <button id="b3" onclick="openPage('page3', 'b3')">
+        Таңдаулы (Likes)
+      </button>
+    </nav>
+
+    <div class="container">
+      <section id="page1" class="page active">
+        <h2 style="text-align: center">Танымал фильмдер</h2>
+        <div id="grid-home" class="grid"></div>
+      </section>
+
+      <section id="page2" class="page">
+        <div class="search-container">
+          <h2>Кино іздеу</h2>
+          <input
+            type="text"
+            id="search-input"
+            placeholder="Кино атын ағылшынша жазыңыз (мысалы: Marvel)..."
+            oninput="searchMovies()"
+          />
+        </div>
+        <div id="grid-search" class="grid"></div>
+      </section>
+
+      <section id="page3" class="page">
+        <h2 style="text-align: center">Сізге ұнаған фильмдер</h2>
+        <div id="grid-liked" class="grid"></div>
+      </section>
+    </div>
+
+    <script>
+      const API_KEY = "d52511dc";
+      const BASE_URL = `https://www.omdbapi.com/?apikey=${API_KEY}`;
+      let likedMovies = JSON.parse(localStorage.getItem("my_favorites"));
+      async function loadHome() {
+        try {
+          const res1 = await fetch(`${BASE_URL}&s=batman&page=1`);
+          const res2 = await fetch(`${BASE_URL}&s=avengers&page=1`);
+          const data1 = await res1.json();
+          const data2 = await res2.json();
+
+          const combined = [...data1.Search, ...data2.Search].slice(0, 16);
+          render(combined, "grid-home", true);
+        } catch (err) {
+          console.error("API-де қате:", err);
+        }
+      }
+
+      function render(list, elementId, withLike = false) {
+        const container = document.getElementById(elementId);
+        container.innerHTML = "";
+        if (!list) return;
+
+        list.forEach((m) => {
+          const poster =
+            m.Poster === "N/A"
+              ? "https://via.placeholder.com/300x450?text=No+Image"
+              : m.Poster;
+          const card = document.createElement("div");
+          card.className = "card";
+          card.innerHTML = `
+                <img src="${poster}" alt="${m.Title}">
+                <div class="card-body">
+                    <h3>${m.Title}</h3>
+                    <p>${m.Year}</p>
+                    ${withLike ? `<button class="like-btn" onclick="addLike('${m.imdbID}', '${m.Title.replace(/'/g, "")}', '${poster}')">❤️ Like</button>` : ""}
+                </div>
+            `;
+          container.appendChild(card);
+        });
+      }
+
+      function addLike(id, title, img) {
+        if (!likedMovies.find((m) => m.id === id)) {
+          likedMovies.push({ id, title, img });
+          localStorage.setItem("my_favorites", JSON.stringify(likedMovies));
+        }
+        updateLikedPage();
+        alert(`"${title}" таңдаулыларға қосылды!`);
+        openPage("page3", "b3");
+      }
+
+      function updateLikedPage() {
+        render(
+          likedMovies.map((m) => ({
+            Title: m.title,
+            Poster: m.img,
+            Year: "Liked",
+          })),
+          "grid-liked",
+          false,
+        );
+      }
+
+      async function searchMovies() {
+        const query = document.getElementById("search-input").value;
+        const grid = document.getElementById("grid-search");
+        if (query.length < 3) return;
+
+        const res = await fetch(`${BASE_URL}&s=${query}`);
+        const data = await res.json();
+
+        grid.innerHTML = "";
+        if (data.Search) {
+          data.Search.forEach((m) => {
+            const poster =
+              m.Poster === "N/A"
+                ? "https://via.placeholder.com/300x450?text=No+Image"
+                : m.Poster;
+            grid.innerHTML += `
+                    <div class="card">
+                        <span class="match-label">Match!</span>
+                        <img src="${poster}">
+                        <div class="card-body"><h3>${m.Title}</h3></div>
+                    </div>`;
+          });
+        }
+      }
+
+      function openPage(pId, bId) {
+        document
+          .querySelectorAll(".page")
+          .forEach((p) => p.classList.remove("active"));
+        document
+          .querySelectorAll("nav button")
+          .forEach((b) => b.classList.remove("active-btn"));
+        document.getElementById(pId).classList.add("active");
+        document.getElementById(bId).classList.add("active-btn");
+      }
+
+      // Бастапқы іске қосу
+      loadHome();
+      updateLikedPage();
+    </script>
+  </body>
+</html>
